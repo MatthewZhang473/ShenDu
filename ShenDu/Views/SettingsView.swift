@@ -67,15 +67,18 @@ struct SettingsView: View {
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("慎独")
+                        Text("慎独 ShenDu")
                             .font(.system(.title2, design: .serif).weight(.semibold))
                             .foregroundStyle(Theme.accent)
-                        Text("Shèn dú: being watchful over yourself when alone. A Confucian idea that character is what you do when nobody would ever know.")
+                        Text("莫见乎隐，莫显乎微，故君子慎其独也。")
+                            .font(.system(.body, design: .serif))
+                        Text("《中庸》 · Be watchful over yourself, most of all when alone.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text("Everything you record stays on this device.")
-                            .font(.subheadline)
+                        Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") · Your data stays on this device.")
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .padding(.top, 2)
                     }
                     .padding(.vertical, 4)
                 } header: {
