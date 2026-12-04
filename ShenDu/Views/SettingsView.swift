@@ -75,15 +75,17 @@ struct SettingsView: View {
                         Text("《中庸》 · Be watchful over yourself, most of all when alone.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") · Your data stays on this device.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
                     }
                     .padding(.vertical, 4)
                 } header: {
                     Text("About")
                 }
+
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
