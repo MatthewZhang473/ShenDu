@@ -8,9 +8,23 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Query(sort: \Reminder.sortOrder) private var reminders: [Reminder]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
-    @AppStorage("myReasons") private var reasons = ""
+    @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
 
     @State private var notificationsDenied = false
+
+    private var reasons: Binding<String> {
+        Binding {
+            profiles.first?.reasons ?? ""
+        } set: { newValue in
+            let profile = profiles.first ?? {
+                let new = Profile()
+                context.insert(new)
+                return new
+            }()
+            profile.reasons = newValue
+            profile.updatedAt = .now
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -57,7 +71,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    TextField("A few words to your future self", text: $reasons, axis: .vertical)
+                    TextField("A few words to your future self", text: reasons, axis: .vertical)
                         .lineLimit(3...8)
                 } header: {
                     Text("Why I'm doing this")
@@ -88,18 +102,14 @@ struct SettingsView: View {
                     .listRowBackground(Color.clear)
             }
             .scrollContentBackground(.hidden)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
             .background(Theme.background)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Settings")
         }
+        // Scheduling itself happens in RootView; this only keeps the "turned off" hint current.
         .task(id: scenePhase) { await refreshPermission() }
-        .onChange(of: reminders.map(\.signature)) {
-            let snapshots = reminders.map(\.snapshot)
-            Task {
-                await NotificationManager.sync(snapshots)
-                await refreshPermission()
-            }
-        }
     }
 
     private func refreshPermission() async {
@@ -174,6 +184,8 @@ struct HabitsEditor: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .frame(maxWidth: 700)
+        .frame(maxWidth: .infinity)
         .background(Theme.background)
         .navigationTitle("Habits")
         .navigationBarTitleDisplayMode(.inline)

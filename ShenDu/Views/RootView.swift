@@ -3,24 +3,47 @@ import SwiftData
 
 struct RootView: View {
     @AppStorage("hasOnboarded") private var hasOnboarded = false
-
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
+    @Query private var habits: [Habit]
+    @Query(sort: \Reminder.sortOrder) private var reminders: [Reminder]
     /// 0 Today, 1 Rescue, 2 Progress, 3 Settings. The launch argument "-startTab 2" opens a specific tab.
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
 
     var body: some View {
-        if hasOnboarded {
-            TabView(selection: $tab) {
-                Tab("Today", systemImage: "sun.horizon", value: 0) { TodayView() }
-                Tab("Rescue", systemImage: "lifepreserver", value: 1) { RescueHomeView() }
-                Tab("Progress", systemImage: "chart.bar", value: 2) { ProgressScreen() }
-                Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
+        Group {
+            if hasOnboarded {
+                TabView(selection: $tab) {
+                    Tab("Today", systemImage: "sun.horizon", value: 0) { TodayView() }
+                    Tab("Rescue", systemImage: "lifepreserver", value: 1) { RescueHomeView() }
+                    Tab("Progress", systemImage: "chart.bar", value: 2) { ProgressScreen() }
+                    Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
+                }
+            } else {
+                OnboardingView { hasOnboarded = true }
             }
+        }
+        // A task (rather than onChange) so this runs after the first screen is drawn;
+        // changing data while the screens are still being set up can leave them stale.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
             #if DEBUG
-            .onAppear { DemoData.seedIfRequested(in: context) }
+            if hasOnboarded { DemoData.seedIfRequested(in: context) }
             #endif
-        } else {
-            OnboardingView { hasOnboarded = true }
+            DataCleanup.mergeDuplicates(in: context)
+        }
+        // If habits already exist (for example synced from another device), skip the welcome screen.
+        .onChange(of: habits.isEmpty, initial: true) {
+            if !habits.isEmpty { hasOnboarded = true }
+        }
+        // Keep this device's notifications matching the reminders, wherever they were edited.
+        .onChange(of: reminders.map(\.signature), initial: true) {
+            #if DEBUG
+            // "-noNotifications YES" keeps the permission prompt out of the way for screenshots.
+            if UserDefaults.standard.bool(forKey: "noNotifications") { return }
+            #endif
+            let snapshots = reminders.map(\.snapshot)
+            Task { await NotificationManager.sync(snapshots) }
         }
     }
 }
@@ -96,22 +119,17 @@ struct OnboardingView: View {
     }
 
     private func finish() {
-        let chosen = Suggestions.habits.filter { selected.contains($0.name) }
+        let existingNames = Set(((try? context.fetch(FetchDescriptor<Habit>())) ?? []).map { $0.name.lowercased() })
+        let chosen = Suggestions.habits.filter { selected.contains($0.name) && !existingNames.contains($0.name.lowercased()) }
         for (index, habit) in chosen.enumerated() {
             context.insert(Habit(name: habit.name, symbol: habit.symbol, sortOrder: index))
         }
 
-        let reminders = [
-            Reminder(title: "Good morning", message: "Take a minute to set your intention for today.",
-                     hour: 8, minute: 0, isBuiltIn: true, sortOrder: 0),
-            Reminder(title: "Afternoon check-in", message: "Pause and see how the day is going.",
-                     hour: 16, minute: 30, isBuiltIn: true, sortOrder: 1),
-        ]
-        reminders.forEach(context.insert)
+        let existingReminders = Set(((try? context.fetch(FetchDescriptor<Reminder>())) ?? []).map(\.uid))
+        for reminder in Reminder.builtIns() where !existingReminders.contains(reminder.uid) {
+            context.insert(reminder)
+        }
         try? context.save()
-
-        let snapshots = reminders.map(\.snapshot)
-        Task { await NotificationManager.sync(snapshots) }
         onFinish()
     }
 }

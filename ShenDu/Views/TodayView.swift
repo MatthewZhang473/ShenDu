@@ -15,12 +15,38 @@ struct TodayView: View {
         Screen(title: greeting) {
             header
 
-            ForEach(CheckInKind.allCases) { kind in
-                checkInCard(kind)
+            Columns {
+                ForEach(CheckInKind.allCases) { kind in
+                    checkInCard(kind)
+                }
+            } right: {
+                habitsCard
+                rescueButton
             }
+        }
+        .sheet(item: $activeCheckIn) { kind in
+            CheckInView(kind: kind, day: today)
+        }
+        .fullScreenCover(isPresented: $showRescue) {
+            RescueFlowView()
+        }
+        #if DEBUG
+        .onAppear {
+            // Launch argument "-open rescue" or "-open checkin" jumps straight to that screen.
+            switch UserDefaults.standard.string(forKey: "open") {
+            case "rescue": showRescue = true
+            case "checkin": activeCheckIn = .afternoon
+            default: break
+            }
+        }
+        #endif
+        .onChange(of: scenePhase) {
+            // Roll over to the new day if the app was left open overnight.
+            if scenePhase == .active { today = Date.now.startOfDay }
+        }
+    }
 
-            habitsCard
-
+    private var rescueButton: some View {
             Button {
                 showRescue = true
             } label: {
@@ -43,27 +69,6 @@ struct TodayView: View {
                 .background(Theme.warm, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .buttonStyle(.plain)
-        }
-        .sheet(item: $activeCheckIn) { kind in
-            CheckInView(kind: kind, day: today)
-        }
-        .fullScreenCover(isPresented: $showRescue) {
-            RescueFlowView()
-        }
-        #if DEBUG
-        .onAppear {
-            // Launch argument "-open rescue" or "-open checkin" jumps straight to that screen.
-            switch UserDefaults.standard.string(forKey: "open") {
-            case "rescue": showRescue = true
-            case "checkin": activeCheckIn = .afternoon
-            default: break
-            }
-        }
-        #endif
-        .onChange(of: scenePhase) {
-            // Roll over to the new day if the app was left open overnight.
-            if scenePhase == .active { today = Date.now.startOfDay }
-        }
     }
 
     private var greeting: String {

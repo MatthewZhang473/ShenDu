@@ -18,14 +18,15 @@ struct ProgressScreen: View {
                 StatTile(value: sessions.count, label: sessions.count == 1 ? "pause taken" : "pauses taken")
             }
 
-            calendarCard
-
-            if !habits.isEmpty {
-                habitsCard
-            }
-
-            if !checkIns.isEmpty {
-                journalCard
+            Columns {
+                calendarCard
+            } right: {
+                if !habits.isEmpty {
+                    habitsCard
+                }
+                if !checkIns.isEmpty {
+                    journalCard
+                }
             }
         }
     }
@@ -130,7 +131,7 @@ struct ProgressScreen: View {
             ForEach(habits) { habit in
                 let window = min(30, max(1, (calendar.dateComponents([.day], from: habit.createdAt.startOfDay, to: today).day ?? 0) + 1))
                 let start = today.adding(days: -(window - 1))
-                let done = habit.completions.filter { $0.day >= start && $0.day <= today }.count
+                let done = (habit.completions ?? []).filter { $0.day >= start && $0.day <= today }.count
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

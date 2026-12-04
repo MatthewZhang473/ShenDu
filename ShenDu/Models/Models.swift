@@ -10,7 +10,7 @@ final class Habit {
     var createdAt: Date = Date.now
     var sortOrder: Int = 0
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
-    var completions: [HabitCompletion] = []
+    var completions: [HabitCompletion]? = []
 
     init(name: String, symbol: String, sortOrder: Int) {
         self.name = name
@@ -20,13 +20,13 @@ final class Habit {
 
     func isDone(on day: Date) -> Bool {
         let day = day.startOfDay
-        return completions.contains { $0.day == day }
+        return (completions ?? []).contains { $0.day == day }
     }
 
     func toggle(on day: Date, in context: ModelContext) {
         let day = day.startOfDay
-        if let existing = completions.first(where: { $0.day == day }) {
-            completions.removeAll { $0 === existing }
+        if let existing = (completions ?? []).first(where: { $0.day == day }) {
+            completions?.removeAll { $0 === existing }
             context.delete(existing)
         } else {
             let completion = HabitCompletion(day: day)
@@ -113,6 +113,17 @@ final class RescueSession {
     }
 }
 
+// MARK: - Profile
+
+/// Personal text that should follow the user between devices.
+@Model
+final class Profile {
+    var reasons: String = ""
+    var updatedAt: Date = Date.now
+
+    init() {}
+}
+
 // MARK: - Reminders
 
 @Model
@@ -127,7 +138,8 @@ final class Reminder {
     var isBuiltIn: Bool = false
     var sortOrder: Int = 0
 
-    init(title: String, message: String, hour: Int, minute: Int, isBuiltIn: Bool, sortOrder: Int) {
+    init(uid: String = UUID().uuidString, title: String, message: String, hour: Int, minute: Int, isBuiltIn: Bool, sortOrder: Int) {
+        self.uid = uid
         self.title = title
         self.message = message
         self.hour = hour
@@ -138,6 +150,17 @@ final class Reminder {
 
     /// Changes whenever something that affects scheduling changes.
     var signature: String { "\(uid)|\(title)|\(hour)|\(minute)|\(isEnabled)" }
+
+    static func builtIns() -> [Reminder] {
+        [
+            Reminder(uid: "checkin.morning", title: "Good morning",
+                     message: "Take a minute to set your intention for today.",
+                     hour: 8, minute: 0, isBuiltIn: true, sortOrder: 0),
+            Reminder(uid: "checkin.afternoon", title: "Afternoon check-in",
+                     message: "Pause and see how the day is going.",
+                     hour: 16, minute: 30, isBuiltIn: true, sortOrder: 1),
+        ]
+    }
 
     var snapshot: ReminderSnapshot {
         ReminderSnapshot(

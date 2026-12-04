@@ -4,7 +4,8 @@ import SwiftData
 /// The Rescue tab: a calm landing page with one obvious button.
 struct RescueHomeView: View {
     @Query private var sessions: [RescueSession]
-    @AppStorage("myReasons") private var reasons = ""
+    @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
+    private var reasons: String { profiles.first?.reasons ?? "" }
     @State private var showFlow = false
 
     var body: some View {
@@ -12,47 +13,49 @@ struct RescueHomeView: View {
             Text("Distracted, flat, or tempted? Come here first. No judgment, just a pause and one small next step.")
                 .foregroundStyle(.secondary)
 
-            Button {
-                showFlow = true
-            } label: {
-                VStack(spacing: 10) {
-                    Image(systemName: "lifepreserver")
-                        .font(.system(size: 44))
-                    Text("I need a moment")
-                        .font(.title3.weight(.semibold))
-                    Text("About two minutes")
-                        .font(.subheadline)
-                        .opacity(0.85)
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 36)
-                .background(Theme.warm, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Why I'm doing this", systemImage: "heart")
-                    .font(.headline)
-                if reasons.isEmpty {
-                    Text("Write a few words to your future self in Settings. They'll be shown here, and whenever you need them.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(reasons)
-                        .font(.system(.body, design: .serif))
-                        .lineSpacing(3)
-                }
-            }
-            .card()
-
-            if !sessions.isEmpty {
-                Text(sessions.count == 1
-                     ? "You've paused here once. That counts."
-                     : "You've paused here \(sessions.count) times. Each one counts.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            Columns {
+                Button {
+                    showFlow = true
+                } label: {
+                    VStack(spacing: 10) {
+                        Image(systemName: "lifepreserver")
+                            .font(.system(size: 44))
+                        Text("I need a moment")
+                            .font(.title3.weight(.semibold))
+                        Text("About two minutes")
+                            .font(.subheadline)
+                            .opacity(0.85)
+                    }
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 36)
+                    .background(Theme.warm, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            } right: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Why I'm doing this", systemImage: "heart")
+                        .font(.headline)
+                    if reasons.isEmpty {
+                        Text("Write a few words to your future self in Settings. They'll be shown here, and whenever you need them.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(reasons)
+                            .font(.system(.body, design: .serif))
+                            .lineSpacing(3)
+                    }
+                }
+                .card()
+
+                if !sessions.isEmpty {
+                    Text(sessions.count == 1
+                         ? "You've paused here once. That counts."
+                         : "You've paused here \(sessions.count) times. Each one counts.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
         .fullScreenCover(isPresented: $showFlow) {
@@ -67,7 +70,8 @@ struct RescueFlowView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @AppStorage("myReasons") private var reasons = ""
+    @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
+    private var reasons: String { profiles.first?.reasons ?? "" }
 
     @State private var step: Step = .feeling
     @State private var feeling: RescueFeeling = .tempted

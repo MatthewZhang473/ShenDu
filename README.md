@@ -20,7 +20,7 @@ In debug builds, launch arguments (Product → Scheme → Edit Scheme → Run �
 -hasOnboarded YES -seedDemo YES
 ```
 
-`-startTab 0…3` opens a specific tab; `-open rescue` or `-open checkin` opens that screen directly.
+`-startTab 0…3` opens a specific tab; `-open rescue` or `-open checkin` opens that screen directly; `-noNotifications YES` skips the notification permission prompt; `-seedDuplicates YES` adds duplicate records to exercise the merge logic in `DataCleanup.swift`.
 
 ## Layout
 
@@ -31,6 +31,10 @@ In debug builds, launch arguments (Product → Scheme → Edit Scheme → Run �
 | `ShenDu/Support/Content.swift` | All quotes, suggested habits and Rescue wording |
 | `ShenDu/Support/Theme.swift` | Colours and shared styles |
 | `ShenDu/Support/NotificationManager.swift` | Local notification scheduling |
+
+## iCloud sync
+
+The data model is ready for iCloud (CloudKit) sync but it is not switched on, because it needs a paid Apple Developer Program membership. To enable it: select the ShenDu target → Signing & Capabilities → add **iCloud** (tick CloudKit and create a container) and **Background Modes** (tick Remote notifications). No code changes are needed; SwiftData picks the container up automatically.
 
 ## Ideas for later
 

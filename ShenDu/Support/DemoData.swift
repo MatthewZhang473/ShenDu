@@ -43,10 +43,23 @@ enum DemoData {
         context.insert(RescueSession(feeling: .tempted, action: "Leave the room and change your surroundings", finishedBreathing: true))
         context.insert(RescueSession(feeling: .distracted, action: "Set a 10-minute timer and begin", finishedBreathing: true))
 
-        context.insert(Reminder(title: "Good morning", message: "Take a minute to set your intention for today.",
-                                hour: 8, minute: 0, isBuiltIn: true, sortOrder: 0))
-        context.insert(Reminder(title: "Afternoon check-in", message: "Pause and see how the day is going.",
-                                hour: 16, minute: 30, isBuiltIn: true, sortOrder: 1))
+        Reminder.builtIns().forEach(context.insert)
+
+        if UserDefaults.standard.bool(forKey: "seedDuplicates") {
+            // Imitates a second device having created the same things, to exercise DataCleanup.
+            let twin = Habit(name: "exercise ", symbol: "figure.run", sortOrder: 9)
+            context.insert(twin)
+            for day in [today, today.adding(days: -1)] {
+                let completion = HabitCompletion(day: day)
+                context.insert(completion)
+                completion.habit = twin
+            }
+            let older = CheckIn(day: today, kind: .morning)
+            older.createdAt = Date.now.addingTimeInterval(-3600)
+            older.primaryText = "Older duplicate that should be removed."
+            context.insert(older)
+            Reminder.builtIns().forEach(context.insert)
+        }
         try? context.save()
     }
 }

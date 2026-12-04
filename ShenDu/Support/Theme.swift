@@ -51,6 +51,7 @@ extension View {
 struct Screen<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         NavigationStack {
@@ -60,11 +61,33 @@ struct Screen<Content: View>: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .frame(maxWidth: 640)
+                .frame(maxWidth: sizeClass == .regular ? 1000 : 640)
                 .frame(maxWidth: .infinity)
             }
             .background(Theme.background)
             .navigationTitle(title)
+        }
+    }
+}
+
+/// Two side-by-side columns when there is room (iPad), one stacked column otherwise
+/// (iPhone, or iPad in a narrow split view).
+struct Columns<Left: View, Right: View>: View {
+    @ViewBuilder var left: Left
+    @ViewBuilder var right: Right
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        if sizeClass == .regular {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 16) { left }
+                    .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 16) { right }
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            left
+            right
         }
     }
 }
