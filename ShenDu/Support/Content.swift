@@ -71,6 +71,10 @@ enum RescueFeeling: String, CaseIterable, Identifiable {
         }
     }
 
+    var shortTitle: String {
+        self == .restless ? "Restless" : title
+    }
+
     var symbol: String {
         switch self {
         case .tempted: "flame"

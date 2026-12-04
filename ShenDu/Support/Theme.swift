@@ -5,6 +5,8 @@ enum Theme {
     /// Warm paper in light mode, soft ink in dark mode.
     static let background = Color(light: 0xF6F2EA, dark: 0x131614)
     static let card = Color(light: 0xFFFFFF, dark: 0x1E2320)
+    /// Slightly deeper paper, for the iPad sidebar.
+    static let sidebar = Color(light: 0xEDE7DA, dark: 0x191D1A)
     /// Jade green.
     static let accent = Color(light: 0x3E7C66, dark: 0x7FC4A8)
     /// Warm clay, used for the Rescue entry points.
@@ -40,10 +42,37 @@ extension UIColor {
 extension View {
     /// The standard rounded card used across the app.
     func card() -> some View {
-        self
-            .padding(16)
+        modifier(CardStyle())
+    }
+}
+
+private struct CardStyle: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        content
+            .padding(sizeClass == .regular ? 22 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: sizeClass == .regular ? 24 : 20, style: .continuous))
+    }
+}
+
+/// On iPad the screen is larger and held further away, so step all text up one size.
+/// It still follows the user's own text-size setting, just one notch larger.
+struct LargerTextOnWideScreens: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var size
+
+    func body(content: Content) -> some View {
+        content.dynamicTypeSize(sizeClass == .regular ? size.stepped(by: 1) : size)
+    }
+}
+
+extension DynamicTypeSize {
+    func stepped(by steps: Int) -> DynamicTypeSize {
+        let all = DynamicTypeSize.allCases
+        guard let index = all.firstIndex(of: self) else { return self }
+        return all[min(index + steps, all.count - 1)]
     }
 }
 
@@ -52,16 +81,17 @@ struct Screen<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isWideLayout) private var isWide
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: sizeClass == .regular ? 20 : 16) {
                     content
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, sizeClass == .regular ? 32 : 20)
                 .padding(.vertical, 12)
-                .frame(maxWidth: sizeClass == .regular ? 1000 : 640)
+                .frame(maxWidth: isWide ? 1000 : 640)
                 .frame(maxWidth: .infinity)
             }
             .background(Theme.background)
@@ -70,19 +100,31 @@ struct Screen<Content: View>: View {
     }
 }
 
-/// Two side-by-side columns when there is room (iPad), one stacked column otherwise
-/// (iPhone, or iPad in a narrow split view).
+/// Whether the content area is wide enough for two columns (in practice: iPad in landscape).
+/// Set by RootView from the measured width.
+private struct WideLayoutKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isWideLayout: Bool {
+        get { self[WideLayoutKey.self] }
+        set { self[WideLayoutKey.self] = newValue }
+    }
+}
+
+/// Two side-by-side columns when the content area is wide, one stacked column otherwise.
 struct Columns<Left: View, Right: View>: View {
     @ViewBuilder var left: Left
     @ViewBuilder var right: Right
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isWideLayout) private var isWide
 
     var body: some View {
-        if sizeClass == .regular {
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) { left }
+        if isWide {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 20) { left }
                     .frame(maxWidth: .infinity)
-                VStack(alignment: .leading, spacing: 16) { right }
+                VStack(alignment: .leading, spacing: 20) { right }
                     .frame(maxWidth: .infinity)
             }
         } else {

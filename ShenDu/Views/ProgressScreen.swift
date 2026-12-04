@@ -103,7 +103,7 @@ struct ProgressScreen: View {
         return RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(isFuture ? Color.clear : cellColor(value))
             .aspectRatio(1, contentMode: .fit)
-            .frame(maxHeight: 52)
+            .frame(maxHeight: 72)
             .overlay {
                 Text(day.formatted(.dateTime.day()))
                     .font(.caption2)
@@ -137,8 +137,11 @@ struct ProgressScreen: View {
                     HStack {
                         Label(habit.name, systemImage: habit.symbol)
                             .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                            .layoutPriority(1)
                         Spacer()
-                        Text(window == 1 ? (done > 0 ? "Done today" : "Starting today") : "\(done) of the last \(window) days")
+                        Text(window == 1 ? (done > 0 ? "Done today" : "Starting today") : "\(done) of \(window) days")
+                            .lineLimit(1)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

@@ -3,10 +3,8 @@ import SwiftData
 
 /// The Rescue tab: a calm landing page with one obvious button.
 struct RescueHomeView: View {
-    @Query private var sessions: [RescueSession]
-    @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
-    private var reasons: String { profiles.first?.reasons ?? "" }
-    @State private var showFlow = false
+    @Query(sort: \RescueSession.date, order: .reverse) private var sessions: [RescueSession]
+    @State private var launch: RescueLaunch?
 
     var body: some View {
         Screen(title: "Rescue") {
@@ -15,7 +13,7 @@ struct RescueHomeView: View {
 
             Columns {
                 Button {
-                    showFlow = true
+                    launch = RescueLaunch(feeling: nil)
                 } label: {
                     VStack(spacing: 10) {
                         Image(systemName: "lifepreserver")
@@ -32,35 +30,109 @@ struct RescueHomeView: View {
                     .background(Theme.warm, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 }
                 .buttonStyle(.plain)
+
+                feelingsCard
             } right: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Why I'm doing this", systemImage: "heart")
-                        .font(.headline)
-                    if reasons.isEmpty {
-                        Text("Write a few words to your future self in Settings. They'll be shown here, and whenever you need them.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(reasons)
-                            .font(.system(.body, design: .serif))
-                            .lineSpacing(3)
-                    }
-                }
-                .card()
+                ReasonsCard()
 
                 if !sessions.isEmpty {
-                    Text(sessions.count == 1
-                         ? "You've paused here once. That counts."
-                         : "You've paused here \(sessions.count) times. Each one counts.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
+                    recentCard
                 }
             }
         }
-        .fullScreenCover(isPresented: $showFlow) {
-            RescueFlowView()
+        .fullScreenCover(item: $launch) { launch in
+            RescueFlowView(feeling: launch.feeling)
         }
+    }
+
+    /// Shortcut: start from a feeling and go straight to breathing.
+    private var feelingsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Or start from how you feel")
+                .font(.headline)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(RescueFeeling.allCases) { feeling in
+                    Button {
+                        launch = RescueLaunch(feeling: feeling)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: feeling.symbol)
+                                .foregroundStyle(Theme.warm)
+                                .frame(width: 24)
+                            Text(feeling.shortTitle)
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 14)
+                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .card()
+    }
+
+    private var recentCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Recent pauses")
+                .font(.headline)
+            ForEach(sessions.prefix(4)) { session in
+                let feeling = RescueFeeling(rawValue: session.feelingRaw)
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: feeling?.symbol ?? "lifepreserver")
+                        .foregroundStyle(Theme.warm)
+                        .frame(width: 26)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())) · \(feeling?.shortTitle ?? "Pause")")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(session.action)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Text(sessions.count == 1
+                 ? "You've paused here once. That counts."
+                 : "You've paused here \(sessions.count) times. Each one counts.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .card()
+    }
+}
+
+/// What to open the Rescue flow with. A nil feeling starts at "What's going on?".
+struct RescueLaunch: Identifiable {
+    let id = UUID()
+    let feeling: RescueFeeling?
+}
+
+/// The user's own "why", written in Settings.
+struct ReasonsCard: View {
+    @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
+
+    var body: some View {
+        let reasons = profiles.first?.reasons ?? ""
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Why I'm doing this", systemImage: "heart")
+                .font(.headline)
+            if reasons.isEmpty {
+                Text("Write a few words to your future self in Settings. They'll be shown here, and whenever you need them.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(reasons)
+                    .font(.system(.body, design: .serif))
+                    .lineSpacing(3)
+            }
+        }
+        .card()
     }
 }
 
@@ -73,10 +145,16 @@ struct RescueFlowView: View {
     @Query(sort: \Profile.updatedAt, order: .reverse) private var profiles: [Profile]
     private var reasons: String { profiles.first?.reasons ?? "" }
 
-    @State private var step: Step = .feeling
-    @State private var feeling: RescueFeeling = .tempted
+    @State private var step: Step
+    @State private var feeling: RescueFeeling
     @State private var finishedBreathing = false
     @State private var chosen: RescueAction?
+
+    /// Pass a feeling to skip the first question and go straight to breathing.
+    init(feeling: RescueFeeling? = nil) {
+        _feeling = State(initialValue: feeling ?? .tempted)
+        _step = State(initialValue: feeling == nil ? .feeling : .breathe)
+    }
 
     var body: some View {
         ZStack {

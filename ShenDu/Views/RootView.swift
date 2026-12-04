@@ -5,24 +5,51 @@ struct RootView: View {
     @AppStorage("hasOnboarded") private var hasOnboarded = false
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var habits: [Habit]
     @Query(sort: \Reminder.sortOrder) private var reminders: [Reminder]
     /// 0 Today, 1 Rescue, 2 Progress, 3 Settings. The launch argument "-startTab 2" opens a specific tab.
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
 
+    private static let sidebarWidth: CGFloat = 280
+
+    @ViewBuilder private var tabContent: some View {
+        switch tab {
+        case 1: RescueHomeView()
+        case 2: ProgressScreen()
+        case 3: SettingsView()
+        default: TodayView()
+        }
+    }
+
     var body: some View {
         Group {
             if hasOnboarded {
-                TabView(selection: $tab) {
-                    Tab("Today", systemImage: "sun.horizon", value: 0) { TodayView() }
-                    Tab("Rescue", systemImage: "lifepreserver", value: 1) { RescueHomeView() }
-                    Tab("Progress", systemImage: "chart.bar", value: 2) { ProgressScreen() }
-                    Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
+                if sizeClass == .regular {
+                    // iPad: a permanent sidebar with the content beside it.
+                    GeometryReader { proxy in
+                        HStack(spacing: 0) {
+                            SidebarView(tab: $tab)
+                                .frame(width: Self.sidebarWidth)
+                            tabContent
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .environment(\.isWideLayout, proxy.size.width - Self.sidebarWidth >= 760)
+                        }
+                    }
+                } else {
+                    // iPhone (or a narrow iPad split view): the standard tab bar.
+                    TabView(selection: $tab) {
+                        Tab("Today", systemImage: "sun.horizon", value: 0) { TodayView() }
+                        Tab("Rescue", systemImage: "lifepreserver", value: 1) { RescueHomeView() }
+                        Tab("Progress", systemImage: "chart.bar", value: 2) { ProgressScreen() }
+                        Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
+                    }
                 }
             } else {
                 OnboardingView { hasOnboarded = true }
             }
         }
+        .modifier(LargerTextOnWideScreens())
         // A task (rather than onChange) so this runs after the first screen is drawn;
         // changing data while the screens are still being set up can leave them stale.
         .task(id: scenePhase) {
@@ -44,6 +71,89 @@ struct RootView: View {
             #endif
             let snapshots = reminders.map(\.snapshot)
             Task { await NotificationManager.sync(snapshots) }
+        }
+    }
+}
+
+/// iPad navigation: brand, the four sections, the day's quote, and Rescue always within reach.
+struct SidebarView: View {
+    @Binding var tab: Int
+    @State private var showRescue = false
+
+    private let items: [(id: Int, title: String, symbol: String)] = [
+        (0, "Today", "sun.horizon"),
+        (1, "Rescue", "lifepreserver"),
+        (2, "Progress", "chart.bar"),
+        (3, "Settings", "gearshape"),
+    ]
+
+    var body: some View {
+        let quote = Quotes.forDay(.now)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("慎独")
+                    .font(.system(size: 40, weight: .semibold, design: .serif))
+                    .foregroundStyle(Theme.accent)
+                Text("ShenDu")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 20)
+            .padding(.bottom, 28)
+
+            VStack(spacing: 6) {
+                ForEach(items, id: \.id) { item in
+                    let selected = tab == item.id
+                    Button {
+                        tab = item.id
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: item.symbol)
+                                .frame(width: 28)
+                            Text(item.title)
+                            Spacer()
+                        }
+                        .font(.body.weight(selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? Theme.accent : Color.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 12)
+                        .background(selected ? Theme.accent.opacity(0.13) : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+
+            Spacer(minLength: 24)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(quote.text)
+                    .font(.system(.subheadline, design: .serif))
+                    .lineSpacing(3)
+                if let source = quote.source {
+                    Text(source)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 20)
+
+            Button {
+                showRescue = true
+            } label: {
+                Label("Need a moment?", systemImage: "lifepreserver")
+            }
+            .buttonStyle(PrimaryButtonStyle(color: Theme.warm))
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity)
+        .background(Theme.sidebar.ignoresSafeArea())
+        .fullScreenCover(isPresented: $showRescue) {
+            RescueFlowView()
         }
     }
 }
