@@ -1,0 +1,305 @@
+import SwiftUI
+import SwiftData
+
+/// The Rescue tab: a calm landing page with one obvious button.
+struct RescueHomeView: View {
+    @Query private var sessions: [RescueSession]
+    @AppStorage("myReasons") private var reasons = ""
+    @State private var showFlow = false
+
+    var body: some View {
+        Screen(title: "Rescue") {
+            Text("Distracted, flat, or tempted? Come here first. No judgment, just a pause and one small next step.")
+                .foregroundStyle(.secondary)
+
+            Button {
+                showFlow = true
+            } label: {
+                VStack(spacing: 10) {
+                    Image(systemName: "lifepreserver")
+                        .font(.system(size: 44))
+                    Text("I need a moment")
+                        .font(.title3.weight(.semibold))
+                    Text("About two minutes")
+                        .font(.subheadline)
+                        .opacity(0.85)
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 36)
+                .background(Theme.warm, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Why I'm doing this", systemImage: "heart")
+                    .font(.headline)
+                if reasons.isEmpty {
+                    Text("Write a few words to your future self in Settings. They'll be shown here, and whenever you need them.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(reasons)
+                        .font(.system(.body, design: .serif))
+                        .lineSpacing(3)
+                }
+            }
+            .card()
+
+            if !sessions.isEmpty {
+                Text(sessions.count == 1
+                     ? "You've paused here once. That counts."
+                     : "You've paused here \(sessions.count) times. Each one counts.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .fullScreenCover(isPresented: $showFlow) {
+            RescueFlowView()
+        }
+    }
+}
+
+/// Name the feeling → breathe → choose one action.
+struct RescueFlowView: View {
+    private enum Step { case feeling, breathe, act, done }
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @AppStorage("myReasons") private var reasons = ""
+
+    @State private var step: Step = .feeling
+    @State private var feeling: RescueFeeling = .tempted
+    @State private var finishedBreathing = false
+    @State private var chosen: RescueAction?
+
+    var body: some View {
+        ZStack {
+            Theme.rescueGradient.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .padding(10)
+                            .background(.white.opacity(0.15), in: Circle())
+                    }
+                    .accessibilityLabel("Close")
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                Group {
+                    switch step {
+                    case .feeling: feelingStep
+                    case .breathe: breatheStep
+                    case .act: actStep
+                    case .done: doneStep
+                    }
+                }
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
+            }
+            .foregroundStyle(.white)
+        }
+    }
+
+    private func go(to next: Step) {
+        withAnimation(.easeInOut(duration: 0.4)) { step = next }
+    }
+
+    // MARK: Steps
+
+    private var feelingStep: some View {
+        VStack(spacing: 28) {
+            Spacer()
+            VStack(spacing: 10) {
+                Text("You're here.\nThat's already a good choice.")
+                    .font(.system(.title, design: .serif).weight(.semibold))
+                    .multilineTextAlignment(.center)
+                Text("What's going on right now?")
+                    .opacity(0.8)
+            }
+            VStack(spacing: 10) {
+                ForEach(RescueFeeling.allCases) { option in
+                    Button {
+                        feeling = option
+                        go(to: .breathe)
+                    } label: {
+                        rowLabel(option.title, symbol: option.symbol)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var breatheStep: some View {
+        VStack(spacing: 24) {
+            Spacer()
+            BreathingView {
+                finishedBreathing = true
+                go(to: .act)
+            }
+            Spacer()
+            Button("Skip") { go(to: .act) }
+                .opacity(0.7)
+                .padding(.bottom, 24)
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var actStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(feeling.message)
+                    .font(.system(.title3, design: .serif))
+                    .lineSpacing(4)
+
+                if !reasons.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Why you're doing this", systemImage: "heart")
+                            .font(.subheadline.weight(.semibold))
+                            .opacity(0.8)
+                        Text(reasons)
+                            .font(.system(.body, design: .serif))
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+
+                Text("Pick one thing to do right now")
+                    .font(.headline)
+                    .padding(.top, 4)
+
+                VStack(spacing: 10) {
+                    ForEach(feeling.actions) { action in
+                        Button {
+                            chosen = action
+                            context.insert(RescueSession(feeling: feeling, action: action.title,
+                                                         finishedBreathing: finishedBreathing))
+                            try? context.save()
+                            go(to: .done)
+                        } label: {
+                            rowLabel(action.title, symbol: action.symbol)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private var doneStep: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "checkmark.circle")
+                .font(.system(size: 64, weight: .light))
+            Text("Go and do it now")
+                .font(.system(.title, design: .serif).weight(.semibold))
+            if let chosen {
+                Text(chosen.title)
+                    .font(.title3)
+                    .multilineTextAlignment(.center)
+                    .padding(16)
+                    .frame(maxWidth: .infinity)
+                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            Text("Well done for pausing. Whatever happens next, you can always come back here.")
+                .multilineTextAlignment(.center)
+                .opacity(0.8)
+            Spacer()
+            Button("I'm on it") { dismiss() }
+                .buttonStyle(PrimaryButtonStyle(color: .white.opacity(0.2)))
+            Button("Breathe once more") {
+                go(to: .breathe)
+            }
+            .opacity(0.7)
+            .padding(.bottom, 24)
+        }
+        .padding(.horizontal, 24)
+        .sensoryFeedback(.success, trigger: step)
+    }
+
+    private func rowLabel(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .frame(width: 30)
+            Text(title)
+                .font(.body.weight(.medium))
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
+/// A guided breathing circle: in for 4, hold for 2, out for 6, four times (about 50 seconds).
+struct BreathingView: View {
+    var cycles = 4
+    var onFinish: () -> Void
+
+    @State private var scale: CGFloat = 0.55
+    @State private var label = "Get comfortable"
+    @State private var cycle = 0
+
+    var body: some View {
+        VStack(spacing: 36) {
+            ZStack {
+                Circle()
+                    .fill(.white.opacity(0.08))
+                Circle()
+                    .fill(.white.opacity(0.22))
+                    .scaleEffect(scale)
+                Text(label)
+                    .font(.system(.title2, design: .serif).weight(.medium))
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.5), value: label)
+            }
+            .frame(width: 260, height: 260)
+
+            Text(cycle == 0 ? " " : "Breath \(cycle) of \(cycles)")
+                .font(.subheadline)
+                .opacity(0.7)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: label)
+        .task { await run() }
+    }
+
+    private func run() async {
+        guard await pause(1.5) else { return }
+        for index in 1...cycles {
+            cycle = index
+            label = "Breathe in"
+            withAnimation(.easeInOut(duration: 4)) { scale = 1 }
+            guard await pause(4) else { return }
+
+            label = "Hold"
+            guard await pause(2) else { return }
+
+            label = "Breathe out"
+            withAnimation(.easeInOut(duration: 6)) { scale = 0.55 }
+            guard await pause(6) else { return }
+        }
+        onFinish()
+    }
+
+    /// Returns false if the view went away while waiting.
+    private func pause(_ seconds: Double) async -> Bool {
+        (try? await Task.sleep(for: .seconds(seconds))) != nil
+    }
+}
