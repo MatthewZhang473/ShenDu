@@ -1,0 +1,75 @@
+# A small merge bot. Comment on a pull request:
+#
+#   /merge    rebase the pull request's commits onto main and merge (never a merge commit),
+#             then delete the branch
+#   /rebase   rebase the pull request's branch onto the latest main, without merging
+#
+# Only the repository owner and collaborators can give commands. It runs on GitHub's free
+# Actions minutes and needs no external service or secret.
+name: Merge bot
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: merge-bot
+  cancel-in-progress: false
+
+jobs:
+  command:
+    name: Run command
+    # This workflow always runs the copy on main and never checks out pull request code,
+    # so a pull request cannot change what the bot does.
+    if: >-
+      github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      (github.event.comment.body == '/merge' || github.event.comment.body == '/rebase')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      COMMAND: ${{ github.event.comment.body }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+    steps:
+      - name: Acknowledge
+        run: gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
+
+      - name: Rebase onto main
+        if: env.COMMAND == '/rebase'
+        run: |
+          if output=$(gh pr update-branch "$PR" --rebase 2>&1); then
+            gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=+1 --silent
+          else
+            echo "$output"
+            gh pr comment "$PR" --body "Could not rebase this branch onto main:
+
+          \`\`\`
+          $output
+          \`\`\`
+
+          If it conflicts with main, rebase it locally (\`git rebase origin/main\`), resolve the conflicts and force-push."
+            exit 1
+          fi
+
+      - name: Rebase and merge
+        if: env.COMMAND == '/merge'
+        run: |
+          if output=$(gh pr merge "$PR" --rebase --delete-branch 2>&1); then
+            gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=rocket --silent
+          else
+            echo "$output"
+            gh pr comment "$PR" --body "Could not rebase and merge this pull request:
+
+          \`\`\`
+          $output
+          \`\`\`
+
+          If it conflicts with main, rebase it locally (\`git rebase origin/main\`), resolve the conflicts, force-push, and comment \`/merge\` again."
+            exit 1
+          fi
