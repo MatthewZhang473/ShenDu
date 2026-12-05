@@ -13,6 +13,11 @@ enum Motto {
     static let source = "《中庸》 · Be watchful over yourself, most of all when alone."
 }
 
+enum Credits {
+    /// The pond recording is licensed CC BY 3.0, which asks for this credit to be shown.
+    static let sounds = "Breathing sounds: “Pond at dusk” by Glaneur de sons (CC BY 3.0). Ocean and forest recordings are in the public domain. All from Wikimedia Commons."
+}
+
 enum Quotes {
     static let all: [Quote] = [
         Quote(text: "莫见乎隐，莫显乎微，故君子慎其独也。\nNothing is more visible than what is hidden. So be watchful, even when alone.",
