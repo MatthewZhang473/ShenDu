@@ -47,7 +47,7 @@ struct SettingsView: View {
                 } footer: {
                     if notificationsDenied {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Notifications are turned off for 慎独, so reminders can't be delivered.")
+                            Text("Notifications are turned off for this app, so reminders can't be delivered.")
                             Button("Open iOS Settings") {
                                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                                     openURL(url)
@@ -81,9 +81,13 @@ struct SettingsView: View {
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("慎独 ShenDu")
-                            .font(.system(.title2, design: .serif).weight(.semibold))
-                            .foregroundStyle(Theme.accent)
+                        HStack(spacing: 12) {
+                            Logo(size: 52)
+                            Text("ShenDu")
+                                .font(.system(.title2, design: .serif).weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                        .accessibilityElement(children: .combine)
                         Text("莫见乎隐，莫显乎微，故君子慎其独也。")
                             .font(.system(.body, design: .serif))
                         Text("《中庸》 · Be watchful over yourself, most of all when alone.")

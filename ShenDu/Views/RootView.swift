@@ -90,13 +90,10 @@ struct SidebarView: View {
     var body: some View {
         let quote = Quotes.forDay(.now)
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("慎独")
-                    .font(.system(size: 40, weight: .semibold, design: .serif))
-                    .foregroundStyle(Theme.accent)
+            HStack(spacing: 12) {
+                Logo(size: 60)
                 Text("ShenDu")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .font(.title3.weight(.semibold))
             }
             .padding(.horizontal, 12)
             .padding(.top, 20)
@@ -169,9 +166,8 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("慎独")
-                        .font(.system(size: 64, weight: .semibold, design: .serif))
-                        .foregroundStyle(Theme.accent)
+                    Logo(size: 110)
+                        .padding(.bottom, 8)
                     Text("ShenDu")
                         .font(.title2.weight(.medium))
                     Text("An old idea: be the same person when no one is watching. This is a quiet place to set intentions, keep good habits, and find your footing when you wobble.")
