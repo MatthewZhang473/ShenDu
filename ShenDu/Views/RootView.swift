@@ -174,7 +174,11 @@ struct OnboardingView: View {
                         .foregroundStyle(Theme.accent)
                     Text("ShenDu")
                         .font(.title2.weight(.medium))
-                    Text("An old idea: be the same person when no one is watching. This is a quiet place to set intentions, keep good habits, and find your footing when you wobble.")
+                    Text(Motto.text)
+                        .font(.system(.title3, design: .serif))
+                        .padding(.top, 8)
+                    Text(Motto.source)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .padding(.top, 40)

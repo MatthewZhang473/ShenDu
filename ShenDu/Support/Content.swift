@@ -7,6 +7,12 @@ struct Quote {
     let source: String?
 }
 
+/// The line from the Doctrine of the Mean that the app is named after.
+enum Motto {
+    static let text = "莫见乎隐，莫显乎微，故君子慎其独也。"
+    static let source = "《中庸》 · Be watchful over yourself, most of all when alone."
+}
+
 enum Quotes {
     static let all: [Quote] = [
         Quote(text: "莫见乎隐，莫显乎微，故君子慎其独也。\nNothing is more visible than what is hidden. So be watchful, even when alone.",
