@@ -331,10 +331,13 @@ struct RescueFlowView: View {
 }
 
 /// A guided breathing circle: in for 4, hold for 2, out for 6, four times (about 50 seconds).
+/// A recording of the sea, a forest or a pond plays underneath, rising a little with each in-breath.
 struct BreathingView: View {
     var cycles = 4
     var onFinish: () -> Void
 
+    @AppStorage("breathSound") private var sound = BreathSound.ocean
+    @State private var player = BreathSoundPlayer()
     @State private var scale: CGFloat = 0.55
     @State private var label = "Get comfortable"
     @State private var cycle = 0
@@ -357,9 +360,32 @@ struct BreathingView: View {
             Text(cycle == 0 ? " " : "Breath \(cycle) of \(cycles)")
                 .font(.subheadline)
                 .opacity(0.7)
+
+            soundMenu
         }
         .sensoryFeedback(.impact(weight: .light), trigger: label)
         .task { await run() }
+        .onAppear { player.play(sound) }
+        .onChange(of: sound) { player.play(sound) }
+        .onDisappear { player.stop() }
+    }
+
+    /// The choice is remembered for next time.
+    private var soundMenu: some View {
+        Menu {
+            Picker("Sound", selection: $sound) {
+                ForEach(BreathSound.allCases) { option in
+                    Label(option.title, systemImage: option.symbol).tag(option)
+                }
+            }
+        } label: {
+            Label(sound.title, systemImage: sound.symbol)
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.white.opacity(0.12), in: Capsule())
+        }
+        .accessibilityLabel("Sound: \(sound.title)")
     }
 
     private func run() async {
@@ -368,6 +394,7 @@ struct BreathingView: View {
             cycle = index
             label = "Breathe in"
             withAnimation(.easeInOut(duration: 4)) { scale = 1 }
+            player.breathe(to: 1, over: 4)
             guard await pause(4) else { return }
 
             label = "Hold"
@@ -375,6 +402,7 @@ struct BreathingView: View {
 
             label = "Breathe out"
             withAnimation(.easeInOut(duration: 6)) { scale = 0.55 }
+            player.breathe(to: 0, over: 6)
             guard await pause(6) else { return }
         }
         onFinish()

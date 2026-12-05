@@ -10,7 +10,7 @@ struct TodayView: View {
 
     @State private var today = Date.now.startOfDay
     @State private var activeCheckIn: CheckInKind?
-    @State private var showRescue = false
+    @State private var rescue: RescueLaunch?
 
     /// iPad: there is room for more than the essentials, and the sidebar already
     /// carries the quote and the Rescue button.
@@ -33,14 +33,15 @@ struct TodayView: View {
         .sheet(item: $activeCheckIn) { kind in
             CheckInView(kind: kind, day: today)
         }
-        .fullScreenCover(isPresented: $showRescue) {
-            RescueFlowView()
+        .fullScreenCover(item: $rescue) { launch in
+            RescueFlowView(feeling: launch.feeling)
         }
         #if DEBUG
         .onAppear {
-            // Launch argument "-open rescue" or "-open checkin" jumps straight to that screen.
+            // Launch argument "-open rescue", "-open breathe" or "-open checkin" jumps straight to that screen.
             switch UserDefaults.standard.string(forKey: "open") {
-            case "rescue": showRescue = true
+            case "rescue": rescue = RescueLaunch(feeling: nil)
+            case "breathe": rescue = RescueLaunch(feeling: .restless)
             case "checkin": activeCheckIn = .afternoon
             default: break
             }
@@ -54,7 +55,7 @@ struct TodayView: View {
 
     private var rescueButton: some View {
             Button {
-                showRescue = true
+                rescue = RescueLaunch(feeling: nil)
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "lifepreserver")
