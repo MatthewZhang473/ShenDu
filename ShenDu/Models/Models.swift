@@ -113,6 +113,80 @@ final class RescueSession {
     }
 }
 
+// MARK: - Reflections
+
+/// A thought written down whenever it comes. Not tied to a day or a schedule.
+@Model
+final class Reflection {
+    var title: String = ""
+    var text: String = ""
+    /// Comma-separated, already tidied (see `keywords(from:)`).
+    var keywords: String = ""
+    /// Pinned reflections stay at the top of the Reflect tab.
+    var isPinned: Bool = false
+    var createdAt: Date = Date.now
+    var updatedAt: Date = Date.now
+    var folder: ReflectionFolder?
+
+    init(text: String) {
+        self.text = text
+    }
+
+    var keywordList: [String] { Self.keywords(from: keywords) }
+
+    /// Splits what was typed into clean keywords: commas (Western or Chinese) separate them,
+    /// a leading # is dropped, and repeats are removed.
+    static func keywords(from typed: String) -> [String] {
+        var seen = Set<String>()
+        return typed
+            .split(whereSeparator: { ",，、;；\n".contains($0) })
+            .map { $0.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "#")) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    func matches(_ query: String) -> Bool {
+        [title, text, keywords, folder?.path ?? ""].contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+}
+
+/// A folder for reflections. Folders go two levels deep: a top-level folder can hold
+/// folders, and those hold only reflections.
+@Model
+final class ReflectionFolder {
+    var name: String = ""
+    var createdAt: Date = Date.now
+    var parent: ReflectionFolder?
+    @Relationship(deleteRule: .cascade, inverse: \ReflectionFolder.parent)
+    var subfolders: [ReflectionFolder]? = []
+    @Relationship(deleteRule: .nullify, inverse: \Reflection.folder)
+    var reflections: [Reflection]? = []
+
+    init(name: String, parent: ReflectionFolder?) {
+        self.name = name
+        self.parent = parent
+    }
+
+    /// "Work › Meetings" for a folder inside another, otherwise just the name.
+    var path: String { parent.map { "\($0.name) › \(name)" } ?? name }
+
+    var sortedSubfolders: [ReflectionFolder] {
+        (subfolders ?? []).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Reflections here and in the folders inside.
+    var totalCount: Int {
+        (reflections ?? []).count + (subfolders ?? []).reduce(0) { $0 + ($1.reflections ?? []).count }
+    }
+
+    /// Removes the folder and the folders inside it. Their reflections are kept, unfiled.
+    func delete(from context: ModelContext) {
+        for folder in [self] + (subfolders ?? []) {
+            for reflection in folder.reflections ?? [] { reflection.folder = nil }
+        }
+        context.delete(self)
+    }
+}
+
 // MARK: - Profile
 
 /// Personal text that should follow the user between devices.
