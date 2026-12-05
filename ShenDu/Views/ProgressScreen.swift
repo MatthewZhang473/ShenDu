@@ -6,6 +6,7 @@ struct ProgressScreen: View {
     @Query private var completions: [HabitCompletion]
     @Query(sort: \CheckIn.createdAt, order: .reverse) private var checkIns: [CheckIn]
     @Query private var sessions: [RescueSession]
+    @Query private var reflections: [Reflection]
 
     private let calendar = Calendar.current
     private var today: Date { Date.now.startOfDay }
@@ -33,9 +34,9 @@ struct ProgressScreen: View {
 
     // MARK: Numbers
 
-    /// Every day with a check-in or a completed habit. A total, not a streak, so a quiet day never erases anything.
+    /// Every day with a check-in, a completed habit or a reflection. A total, not a streak, so a quiet day never erases anything.
     private var daysShownUp: Int {
-        Set(checkIns.map(\.day)).union(completions.map(\.day)).count
+        Set(checkIns.map(\.day)).union(completions.map(\.day)).union(reflections.map(\.createdAt.startOfDay)).count
     }
 
     private var completionsThisWeek: Int {

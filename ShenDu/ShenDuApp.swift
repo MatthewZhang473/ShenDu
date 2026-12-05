@@ -15,6 +15,6 @@ struct ShenDuApp: App {
                 .preferredColorScheme(.light)
         }
         // All data is stored on-device with SwiftData.
-        .modelContainer(for: [Habit.self, HabitCompletion.self, CheckIn.self, RescueSession.self, Reminder.self, Profile.self])
+        .modelContainer(for: [Habit.self, HabitCompletion.self, CheckIn.self, RescueSession.self, Reminder.self, Profile.self, Reflection.self, ReflectionFolder.self])
     }
 }

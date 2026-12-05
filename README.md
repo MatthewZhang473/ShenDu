@@ -1,6 +1,6 @@
 # 慎独 ShenDu
 
-A personal discipline and self-improvement app for iPhone and iPad: daily check-ins, habits, a Rescue flow for difficult moments, progress over time, and daily reminders. Supportive, no streaks, no guilt. All data stays on the device.
+A personal discipline and self-improvement app for iPhone and iPad: daily check-ins, habits, a Rescue flow for difficult moments, a place for reflections, progress over time, and daily reminders. Supportive, no streaks, no guilt. All data stays on the device.
 
 ## Run it
 
@@ -21,6 +21,8 @@ In debug builds, launch arguments (Product → Scheme → Edit Scheme → Run �
 ```
 
 `-startTab 0…3` opens a specific tab; `-open rescue`, `-open breathe` or `-open checkin` opens that screen directly; `-noNotifications YES` skips the notification permission prompt; `-seedDuplicates YES` adds duplicate records to exercise the merge logic in `DataCleanup.swift`.
+
+The Reflect tab is `-startTab 4`; add `-open reflect` to start with a blank reflection.
 
 ## Install on your iPhone or iPad
 
@@ -48,7 +50,7 @@ After the first install you can leave the cable out: in Xcode, Window → Device
 
 | Path | Contents |
 |---|---|
-| `ShenDu/Models/` | SwiftData models: habits, check-ins, rescue sessions, reminders |
+| `ShenDu/Models/` | SwiftData models: habits, check-ins, rescue sessions, reflections, reminders |
 | `ShenDu/Views/` | One file per screen |
 | `ShenDu/Support/Content.swift` | All quotes, suggested habits and Rescue wording |
 | `ShenDu/Support/Theme.swift` | Colours and shared styles |

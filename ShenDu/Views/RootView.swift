@@ -8,7 +8,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Query private var habits: [Habit]
     @Query(sort: \Reminder.sortOrder) private var reminders: [Reminder]
-    /// 0 Today, 1 Rescue, 2 Progress, 3 Settings. The launch argument "-startTab 2" opens a specific tab.
+    /// 0 Today, 1 Rescue, 2 Progress, 3 Settings, 4 Reflect (added later, shown third).
+    /// The launch argument "-startTab 2" opens a specific tab.
     @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
 
     private static let sidebarWidth: CGFloat = 280
@@ -18,6 +19,7 @@ struct RootView: View {
         case 1: RescueHomeView()
         case 2: ProgressScreen()
         case 3: SettingsView()
+        case 4: ReflectView()
         default: TodayView()
         }
     }
@@ -41,6 +43,7 @@ struct RootView: View {
                     TabView(selection: $tab) {
                         Tab("Today", systemImage: "sun.horizon", value: 0) { TodayView() }
                         Tab("Rescue", systemImage: "lifepreserver", value: 1) { RescueHomeView() }
+                        Tab("Reflect", systemImage: "text.quote", value: 4) { ReflectView() }
                         Tab("Progress", systemImage: "chart.bar", value: 2) { ProgressScreen() }
                         Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
                     }
@@ -75,7 +78,7 @@ struct RootView: View {
     }
 }
 
-/// iPad navigation: brand, the four sections, the day's quote, and Rescue always within reach.
+/// iPad navigation: brand, the five sections, the day's quote, and Rescue always within reach.
 struct SidebarView: View {
     @Binding var tab: Int
     @State private var showRescue = false
@@ -83,6 +86,7 @@ struct SidebarView: View {
     private let items: [(id: Int, title: String, symbol: String)] = [
         (0, "Today", "sun.horizon"),
         (1, "Rescue", "lifepreserver"),
+        (4, "Reflect", "text.quote"),
         (2, "Progress", "chart.bar"),
         (3, "Settings", "gearshape"),
     ]

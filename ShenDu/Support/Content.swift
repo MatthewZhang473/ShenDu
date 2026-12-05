@@ -141,3 +141,15 @@ enum RescueFeeling: String, CaseIterable, Identifiable {
         }
     }
 }
+
+/// Shown faintly in an empty reflection, as a way in. One is picked at random each time.
+enum ReflectionPrompts {
+    static let all = [
+        "What's on your mind?",
+        "What did you notice about yourself today?",
+        "What would you like to remember about this moment?",
+        "What are you avoiding, and what is it protecting you from?",
+        "What went better than you expected?",
+        "Who were you when no one was watching?",
+    ]
+}

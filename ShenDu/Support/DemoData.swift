@@ -45,6 +45,34 @@ enum DemoData {
 
         Reminder.builtIns().forEach(context.insert)
 
+        let work = ReflectionFolder(name: "Work", parent: nil)
+        let myself = ReflectionFolder(name: "Myself", parent: nil)
+        let evenings = ReflectionFolder(name: "Evenings", parent: myself)
+        [work, myself, evenings].forEach(context.insert)
+
+        let reflections: [(hoursAgo: Double, pinned: Bool, folder: ReflectionFolder?, title: String, keywords: String, text: String)] = [
+            (3, false, work, "The reward I never agreed to", "phone, focus",
+             "Noticed that the urge to check my phone is strongest right after I finish something hard."),
+            (30, false, nil, "", "",
+             "Skipped the run and felt flat all day. Not guilt, just flat. Worth remembering the next time it feels optional."),
+            (24 * 9, false, evenings, "Decide before dinner", "evenings, planning",
+             "The evenings go well when I decide before dinner what the evening is for."),
+            (24 * 48, true, myself, "What the test really is", "boredom, values",
+             "Being alone is not the test. Being bored is. When I am bored and unobserved, that is when I find out what I actually value."),
+            (24 * 75, false, nil, "", "trust",
+             "Started this to stop wasting time. I think what I really want is to trust myself again."),
+        ]
+        for item in reflections {
+            let reflection = Reflection(text: item.text)
+            reflection.title = item.title
+            reflection.keywords = item.keywords
+            reflection.createdAt = Date.now.addingTimeInterval(-item.hoursAgo * 3_600)
+            reflection.updatedAt = reflection.createdAt
+            reflection.isPinned = item.pinned
+            context.insert(reflection)
+            reflection.folder = item.folder
+        }
+
         if UserDefaults.standard.bool(forKey: "seedDuplicates") {
             // Imitates a second device having created the same things, to exercise DataCleanup.
             let twin = Habit(name: "exercise ", symbol: "figure.run", sortOrder: 9)
