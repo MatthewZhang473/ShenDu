@@ -97,8 +97,6 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                 } header: {
                     Text("About")
-                } footer: {
-                    Text(Credits.sounds)
                 }
 
                 Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
