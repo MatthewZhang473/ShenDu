@@ -159,7 +159,7 @@ struct SidebarView: View {
     }
 }
 
-/// First-launch screen: explains the idea and lets you pick a few starting habits.
+/// First-launch screen: the motto, and a few starting habits to pick.
 struct OnboardingView: View {
     var onFinish: () -> Void
 
@@ -186,9 +186,6 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Pick a few habits to start with")
                         .font(.headline)
-                    Text("Fewer is better. You can change these any time.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
 
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                         ForEach(Suggestions.habits) { habit in
@@ -216,14 +213,8 @@ struct OnboardingView: View {
                     }
                 }
 
-                VStack(spacing: 10) {
-                    Button("Begin", action: finish)
-                        .buttonStyle(PrimaryButtonStyle())
-                    Text("Next, iOS will ask to allow notifications for your two daily check-in reminders. Everything you write stays on this device.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
+                Button("Begin", action: finish)
+                    .buttonStyle(PrimaryButtonStyle())
             }
             .padding(24)
             .frame(maxWidth: 560)
