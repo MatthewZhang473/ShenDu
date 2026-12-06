@@ -11,7 +11,7 @@ xcodebuild -project ShenDu.xcodeproj -scheme ShenDu -sdk iphonesimulator \
 
 - If `xcodebuild` says it needs Xcode, prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 - There are no tests. Verify by launching in a simulator and looking, on **both an iPhone and an iPad** (the iPad layout is different: sidebar and two columns).
-- `simctl` cannot tap. Reach screens with the debug launch arguments listed in the README (`-hasOnboarded YES -seedDemo YES -startTab N -open …`); add a new one when a screen cannot be reached.
+- `simctl` cannot tap. Reach screens with the debug launch arguments listed in `CONTRIBUTING.md` (`-hasOnboarded YES -seedDemo YES -startTab N -open …`); add a new one when a screen cannot be reached.
 - New files under `ShenDu/` join the target automatically. Do not edit `project.pbxproj` to add them.
 
 ## Conventions
