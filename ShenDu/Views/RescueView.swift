@@ -8,9 +8,6 @@ struct RescueHomeView: View {
 
     var body: some View {
         Screen(title: "Rescue") {
-            Text("Distracted, flat, or tempted? Come here first. No judgment, just a pause and one small next step.")
-                .foregroundStyle(.secondary)
-
             Columns {
                 Button {
                     launch = RescueLaunch(feeling: nil)
