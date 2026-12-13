@@ -5,6 +5,9 @@ import UserNotifications
 enum NotificationManager {
     private static let foregroundDelegate = ForegroundDelegate()
 
+    /// `ShenDu/Sounds/reminder.wav`. iOS plays its own default sound if the file is missing.
+    private static let sound = UNNotificationSound(named: UNNotificationSoundName("reminder.wav"))
+
     static func configure() {
         UNUserNotificationCenter.current().delegate = foregroundDelegate
     }
@@ -28,7 +31,7 @@ enum NotificationManager {
             let content = UNMutableNotificationContent()
             content.title = reminder.title
             content.body = reminder.message
-            content.sound = .default
+            content.sound = sound
 
             var time = DateComponents()
             time.hour = reminder.hour
